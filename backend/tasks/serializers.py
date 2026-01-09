@@ -1,4 +1,4 @@
-# backend/tasks/serializers.py
+# backend/tasks/serializers.py - ЗАМЕНИТЕ ВЕСЬ ФАЙЛ
 from rest_framework import serializers
 from django.contrib.auth.models import User
 from .models import Task
@@ -11,21 +11,13 @@ class UserSerializer(serializers.ModelSerializer):
 
 
 class TaskSerializer(serializers.ModelSerializer):
-    # Включаем данные пользователя
     user = UserSerializer(read_only=True)
-    user_id = serializers.PrimaryKeyRelatedField(
-        queryset=User.objects.all(),
-        source='user',
-        write_only=True
-    )
     
-    # Вычисляемое поле для удобства
     status_display = serializers.CharField(
         source='get_status_display',
         read_only=True
     )
     
-    # Валидация даты
     due_date = serializers.DateTimeField(required=False, allow_null=True)
     
     class Meta:
@@ -34,23 +26,14 @@ class TaskSerializer(serializers.ModelSerializer):
             'id', 'title', 'description', 'status', 
             'status_display', 'priority', 'due_date',
             'created_at', 'updated_at', 'completed_at',
-            'user', 'user_id'
+            'user'
         )
-        read_only_fields = ('id', 'created_at', 'updated_at', 'completed_at')
+        read_only_fields = ('id', 'created_at', 'updated_at', 'completed_at', 'user')
     
     def validate_priority(self, value):
         if value < 1 or value > 5:
             raise serializers.ValidationError("Priority must be between 1 and 5")
         return value
-    
-    def validate(self, data):
-        # Проверяем что задача не помечается выполненной без содержания
-        if data.get('status') == Task.Status.DONE and not self.instance:
-            if not data.get('title') or len(data.get('title', '').strip()) < 3:
-                raise serializers.ValidationError(
-                    "Task must have a meaningful title before being marked as done"
-                )
-        return data
 
 
 class TaskCreateSerializer(serializers.ModelSerializer):
@@ -58,9 +41,24 @@ class TaskCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Task
         fields = ('title', 'description', 'priority', 'due_date')
+        extra_kwargs = {
+            'description': {'required': False, 'allow_blank': True},
+            'priority': {'required': False, 'default': 1},
+            'due_date': {'required': False, 'allow_null': True}
+        }
     
     def create(self, validated_data):
-        # Автоматически назначаем текущего пользователя
+        print("=== DEBUG: Creating task ===")
+        print(f"Validated data: {validated_data}")
+        
         user = self.context['request'].user
+        print(f"User: {user.id} - {user.username}")
+        
+        if not user or user.is_anonymous:
+            raise serializers.ValidationError("User not authenticated")
+        
         validated_data['user'] = user
-        return super().create(validated_data)
+        task = super().create(validated_data)
+        
+        print(f"Task created successfully: {task.id}")
+        return task

@@ -1,11 +1,9 @@
-# backend/tasks/models.py - УДАЛЯЕМ ВСЕ ССЫЛКИ НА CustomUser
+# backend/tasks/models.py - УБЕДИТЕСЬ ЧТО ВСЁ ПРАВИЛЬНО
 from django.db import models
 from django.contrib.auth.models import User
 from django.utils import timezone
 
 class Task(models.Model):
-    """Модель задачи"""
-    
     class Status(models.TextChoices):
         TODO = 'todo', 'To Do'
         IN_PROGRESS = 'in-progress', 'In Progress'
@@ -24,7 +22,7 @@ class Task(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
     completed_at = models.DateTimeField(null=True, blank=True)
     user = models.ForeignKey(
-        User,  # ИСПОЛЬЗУЕМ СТАНДАРТНУЮ МОДЕЛЬ
+        User,
         on_delete=models.CASCADE,
         related_name='tasks'
     )
